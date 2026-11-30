@@ -1,6 +1,6 @@
 import { useLiveRefresh } from '../../lib/live';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Animated, AppState, Pressable, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { nextAction, type AttendanceState, type QueuedAttendance } from '@vrticos/domain';
 import { formatLongDate, formatTime } from '@vrticos/i18n';
@@ -11,6 +11,7 @@ import { enqueue, flushAttendance, removeFromQueue } from '../../lib/attendanceQ
 import { newCorrelationId } from '../../lib/correlation';
 import type { HomeGroup } from '../../lib/home';
 import { Button } from '../../ui/Button';
+import { Appear, motion, useReducedMotion } from '../../ui/motion';
 import { Notice } from '../../ui/Notice';
 import { useColors } from '../../ui/theme';
 
@@ -50,6 +51,28 @@ function tone(c: ColorRoles, state: AttendanceState) {
   }
 }
 
+/**
+ * DESIGN.md signature: the tag fills with green from its base when the child arrives (320 ms, ease-out, like a coat
+ * placed on a hook) and drains back on undo. Instant with Reduce Motion. The state is always also in the text.
+ */
+function TagFill({ present, color }: { present: boolean; color: string }) {
+  const reduced = useReducedMotion();
+  const fill = useRef(new Animated.Value(present ? 1 : 0)).current;
+  useEffect(() => {
+    if (reduced) return void fill.setValue(present ? 1 : 0);
+    const a = Animated.timing(fill, { toValue: present ? 1 : 0, duration: motion.fill, easing: motion.easeOut, useNativeDriver: motion.nativeDriver });
+    a.start();
+    return () => a.stop();
+  }, [present, reduced, fill]);
+  return (
+    <Animated.View
+      pointerEvents="none"
+      importantForAccessibility="no-hide-descendants"
+      style={[StyleSheet.absoluteFill, { backgroundColor: color, transformOrigin: 'bottom', transform: [{ scaleY: fill }] }]}
+    />
+  );
+}
+
 export interface AttendanceScreenProps {
   userId: string;
   groups: HomeGroup[];
@@ -70,6 +93,9 @@ export function AttendanceScreen({ userId, groups, onSessionExpired, now = () =>
   const [day, setDay] = useState<GroupDay | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  // DESIGN.md: 2 columns on phones, 1 at large text, 3–4 on tablets (≥ 600).
+  const { width, fontScale } = useWindowDimensions();
+  const tileWidth = fontScale >= 1.3 ? '100%' : width >= 900 ? '23.5%' : width >= 600 ? '31.5%' : '47%';
   const [filter, setFilter] = useState<Filter>('all');
   const [confirm, setConfirm] = useState<AttendanceTile | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -283,7 +309,13 @@ export function AttendanceScreen({ userId, groups, onSessionExpired, now = () =>
 
         {day && !loadError ? (
           <>
-            <View style={styles.row} accessibilityRole="tablist" accessibilityLabel={t('attendance.filterLabel')}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.filters}
+              accessibilityRole="tablist"
+              accessibilityLabel={t('attendance.filterLabel')}
+            >
               {filters.map((f) => (
                 <Pressable
                   key={f.key}
@@ -298,7 +330,7 @@ export function AttendanceScreen({ userId, groups, onSessionExpired, now = () =>
                   </Text>
                 </Pressable>
               ))}
-            </View>
+            </ScrollView>
 
             {notice ? <Notice tone="error" title={notice} /> : null}
 
@@ -313,7 +345,8 @@ export function AttendanceScreen({ userId, groups, onSessionExpired, now = () =>
             ))}
 
             {confirm ? (
-              <View style={[styles.confirm, { backgroundColor: c.bgSurface, borderColor: c.borderControl }]} accessibilityRole="alert">
+              <Appear style={[styles.confirm, { backgroundColor: c.bgSurface, borderColor: c.borderControl }]}>
+              <View accessibilityRole="alert" style={styles.panelBody}>
                 <Text style={[styles.confirmTitle, { color: c.textPrimary }]}>{t('attendance.confirmAbsentTitle', { name: confirm.fullName })}</Text>
                 <Text style={[styles.meta, { color: c.textSecondary }]}>{t('attendance.confirmAbsentBody')}</Text>
                 <View style={styles.row}>
@@ -321,10 +354,12 @@ export function AttendanceScreen({ userId, groups, onSessionExpired, now = () =>
                   <Button variant="secondary" label={t('attendance.cancel')} onPress={() => setConfirm(null)} />
                 </View>
               </View>
+              </Appear>
             ) : null}
 
             {handover ? (
-              <View style={[styles.confirm, { backgroundColor: c.bgSurface, borderColor: c.borderControl }]} accessibilityRole="alert">
+              <Appear style={[styles.confirm, { backgroundColor: c.bgSurface, borderColor: c.borderControl }]}>
+              <View accessibilityRole="alert" style={styles.panelBody}>
                 <Text accessibilityRole="header" style={[styles.confirmTitle, { color: c.textPrimary }]}>
                   {t(handover.kind === 'check_in' ? 'attendance.handoverTitleIn' : 'attendance.handoverTitleOut', { name: handover.tile.fullName })}
                 </Text>
@@ -370,6 +405,7 @@ export function AttendanceScreen({ userId, groups, onSessionExpired, now = () =>
                   <Button variant="secondary" label={t('attendance.cancel')} onPress={() => setHandover(null)} />
                 </View>
               </View>
+              </Appear>
             ) : null}
 
             {tiles.length === 0 ? <Notice title={t('mobile.groupEmpty')} /> : null}
@@ -392,8 +428,14 @@ export function AttendanceScreen({ userId, groups, onSessionExpired, now = () =>
                     onLongPress={() => void openHandover(x)}
                     accessibilityActions={action ? [{ name: 'handover', label: t('attendance.handoverAction') }] : []}
                     onAccessibilityAction={(e) => (e.nativeEvent.actionName === 'handover' ? void openHandover(x) : undefined)}
-                    style={[styles.tile, { backgroundColor: k.bg, borderColor: k.border }]}
+                    style={({ pressed }) => [
+                      styles.tile,
+                      { width: tileWidth },
+                      { backgroundColor: x.state === 'present' ? c.bgSurface : k.bg, borderColor: k.border },
+                      pressed && styles.tilePressed,
+                    ]}
                   >
+                    <TagFill present={x.state === 'present'} color={c.statePresentBg} />
                     <Text style={[styles.tileName, { color: c.textPrimary }]}>{x.displayName}</Text>
                     <Text style={[styles.tileStatus, { color: k.fg }]}>{statusText(x)}</Text>
                   </Pressable>
@@ -413,7 +455,8 @@ export function AttendanceScreen({ userId, groups, onSessionExpired, now = () =>
       </ScrollView>
 
       {snack ? (
-        <View style={[styles.snack, { backgroundColor: c.textPrimary }]} accessibilityLiveRegion="polite" accessibilityRole="alert">
+        <Appear key={snack.text} from={16} style={[styles.snack, { backgroundColor: c.textPrimary }]}>
+        <View style={styles.snackBody} accessibilityLiveRegion="polite" accessibilityRole="alert">
           <Text style={[styles.snackText, { color: c.bgSurface }]}>{snack.text}</Text>
           {snack.undo ? (
             <Pressable accessibilityRole="button" onPress={() => void undo(snack.undo!)} style={styles.snackAction}>
@@ -425,22 +468,25 @@ export function AttendanceScreen({ userId, groups, onSessionExpired, now = () =>
             </Pressable>
           )}
         </View>
+        </Appear>
       ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { padding: space[4], gap: space[4], paddingBottom: space[12] },
+  screen: { padding: space[4], gap: space[4], paddingBottom: space[12], width: '100%', maxWidth: 960, alignSelf: 'center' },
   header: { gap: space[1] },
   title: { fontSize: type.title2.size, lineHeight: type.title2.lineHeight, fontWeight: type.title2.weight },
   meta: { fontSize: type.footnote.size, lineHeight: type.footnote.lineHeight },
   section: { gap: space[3] },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
+  filters: { flexDirection: 'row', gap: space[2], paddingRight: space[4] },
   chip: { minHeight: 44, justifyContent: 'center', borderWidth: 1.5, borderRadius: radius.pill, paddingHorizontal: space[3] },
   chipText: { fontSize: type.footnote.size, fontWeight: '600' },
   wall: { flexDirection: 'row', flexWrap: 'wrap', gap: space[3] },
-  tile: { width: '47%', minHeight: 72, borderWidth: 1.5, borderRadius: radius.lg, padding: space[3], gap: space[1], justifyContent: 'center' },
+  tile: { width: '47%', minHeight: 72, borderWidth: 1.5, borderRadius: radius.lg, padding: space[3], gap: space[1], justifyContent: 'center', overflow: 'hidden' },
+  tilePressed: { opacity: 0.85, transform: [{ scale: 0.98 }] },
   tileName: { fontSize: type.bodyStrong.size, lineHeight: type.bodyStrong.lineHeight, fontWeight: type.bodyStrong.weight },
   tileStatus: { fontSize: type.footnote.size, lineHeight: type.footnote.lineHeight, fontWeight: '600' },
   confirm: { borderWidth: 1.5, borderRadius: radius.lg, padding: space[4], gap: space[2] },
@@ -450,7 +496,9 @@ const styles = StyleSheet.create({
   personName: { fontSize: type.bodyStrong.size, lineHeight: type.bodyStrong.lineHeight, fontWeight: type.bodyStrong.weight },
   badge: { borderRadius: radius.pill, paddingHorizontal: space[2], paddingVertical: space[1] },
   badgeText: { fontSize: type.footnote.size, fontWeight: '700' },
-  snack: { position: 'absolute', left: space[4], right: space[4], bottom: space[4], borderRadius: radius.md, padding: space[3], flexDirection: 'row', alignItems: 'center', gap: space[3] },
+  snack: { position: 'absolute', left: space[4], right: space[4], bottom: space[4], borderRadius: radius.md, padding: space[3] },
+  snackBody: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
+  panelBody: { gap: space[2] },
   snackText: { flex: 1, fontSize: type.footnote.size, lineHeight: type.footnote.lineHeight },
   snackAction: { minHeight: 44, minWidth: 44, justifyContent: 'center', paddingHorizontal: space[2] },
   snackActionText: { fontSize: type.footnote.size, fontWeight: '700' },

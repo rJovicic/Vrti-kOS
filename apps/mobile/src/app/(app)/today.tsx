@@ -54,11 +54,11 @@ function TodayScreen() {
       contentContainerStyle={shellStyles.screen}
       refreshControl={<RefreshControl refreshing={loading && groups !== null} onRefresh={() => void load()} />}
     >
-      <View style={shellStyles.section}>
-        <Text style={[shellStyles.meta, { color: c.textSecondary }]}>{formatLongDate(new Date())}</Text>
+      <View style={styles.header}>
         <Text accessibilityRole="header" style={[shellStyles.title, { color: c.textPrimary }]}>
           {t('mobile.myGroups')}
         </Text>
+        <Text style={[shellStyles.meta, { color: c.textSecondary }]}>{formatLongDate(new Date())}</Text>
       </View>
       {loading && groups === null ? <ActivityIndicator color={c.accent} accessibilityLabel={t('common.loading')} /> : null}
       {failed ? (
@@ -106,6 +106,7 @@ function TodayScreen() {
 }
 
 const styles = StyleSheet.create({
+  header: { gap: space[1] },
   card: { borderWidth: 1, borderRadius: radius.lg, padding: space[4], gap: space[1] },
   cardTitle: { fontSize: type.bodyStrong.size, lineHeight: type.bodyStrong.lineHeight, fontWeight: type.bodyStrong.weight },
   children: { borderTopWidth: StyleSheet.hairlineWidth, marginTop: space[3], paddingTop: space[3], gap: space[1] },

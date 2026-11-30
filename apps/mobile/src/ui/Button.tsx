@@ -24,6 +24,9 @@ export function Button({ label, onPress, variant = 'primary', busy = false, disa
         variant === 'primary' && { backgroundColor: off ? c.bgSunken : pressed ? c.accentPressed : c.accent },
         variant === 'secondary' && { backgroundColor: off ? c.bgSunken : c.bgSurface, borderWidth: 1.5, borderColor: off ? c.borderSubtle : c.borderControl },
         variant === 'text' && { minHeight: touchTarget.ios, paddingHorizontal: space[2] },
+        // Immediate, subtle answer to the touch (no animation needed; identical with Reduce Motion).
+        pressed && !off && styles.pressed,
+        pressed && !off && variant !== 'primary' && { backgroundColor: c.bgSunken },
       ]}
     >
       {busy ? (
@@ -39,5 +42,6 @@ export function Button({ label, onPress, variant = 'primary', busy = false, disa
 
 const styles = StyleSheet.create({
   base: { minHeight: touchTarget.android, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[5] },
+  pressed: { transform: [{ scale: 0.98 }] },
   label: { fontSize: type.label.size, lineHeight: type.label.lineHeight, fontWeight: type.label.weight },
 });

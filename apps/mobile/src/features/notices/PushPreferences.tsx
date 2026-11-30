@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Switch, Text, View } from 'react-native';
+import { Platform, Switch, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { NotificationType } from '@vrticos/i18n';
 import { loadPreferences, setPreference } from '../../lib/notices';
@@ -50,10 +50,23 @@ export function PushPreferences({ userId, types }: { userId: string; types: Noti
         ? types.map((type) => (
             <View key={type} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 }}>
               <Text style={[shellStyles.body, { color: c.textPrimary, flex: 1 }]}>{t(`notices.pushType.${type}`)}</Text>
-              <Switch accessibilityLabel={t(`notices.pushType.${type}`)} value={prefs[type]} onValueChange={(v) => void toggle(type, v)} />
+              <Switch
+                accessibilityLabel={t(`notices.pushType.${type}`)}
+                value={prefs[type]}
+                onValueChange={(v) => void toggle(type, v)}
+                trackColor={{ false: c.borderControl, true: c.accent }}
+                thumbColor={c.bgSurface}
+                ios_backgroundColor={c.borderControl}
+                {...switchWebColors(c.bgSurface)}
+              />
             </View>
           ))
         : null}
     </View>
   );
+}
+
+/** react-native-web paints the "on" thumb teal by default; keep it on the token colours (accent track, surface thumb). */
+function switchWebColors(thumb: string): Record<string, string> {
+  return Platform.OS === 'web' ? { activeThumbColor: thumb } : {};
 }

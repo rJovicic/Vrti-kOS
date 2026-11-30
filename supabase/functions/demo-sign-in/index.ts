@@ -23,12 +23,22 @@ import {
   isDemoAccount,
   zDemoSignInInput,
 } from '../../../packages/validation/src/demoSignIn.ts';
-import type { ErrorCode } from '../../../packages/validation/src/errors.ts';
 import { serviceClient } from '../_shared/clients.ts';
-import { correlationIdOf, log } from '../_shared/http.ts';
 import { DEMO_ACCOUNTS } from './accounts.ts';
 
 const FN = 'demo-sign-in';
+
+/** Codes from the central catalog (packages/validation/src/errors.ts); kept local so the function has few imports. */
+type DemoErrorCode = 'PERMISSION_DENIED' | 'METHOD_NOT_ALLOWED' | 'VALIDATION_FAILED' | 'RATE_LIMITED' | 'DEMO_SIGN_IN_REFUSED' | 'INTERNAL';
+
+/** Same rules as _shared/http.ts: caller's correlation id only in the audit format; logs carry ids and codes only. */
+function correlationIdOf(req: Request): string {
+  const given = req.headers.get('x-correlation-id') ?? '';
+  return /^[A-Za-z0-9._-]{8,64}$/.test(given) ? given : crypto.randomUUID();
+}
+function log(correlationId: string, outcome: string, extra: Record<string, unknown> = {}): void {
+  console.log(JSON.stringify({ fn: FN, correlationId, outcome, ...extra }));
+}
 
 function publishableKey(): string {
   const json = Deno.env.get('SUPABASE_PUBLISHABLE_KEYS');
@@ -51,7 +61,7 @@ Deno.serve(async (req) => {
     origins: Deno.env.get('DEMO_SIGN_IN_ORIGINS'),
   });
   if (!env.enabled) {
-    log(FN, correlationId, 'disabled', { reason: env.reason });
+    log(correlationId, 'disabled', { reason: env.reason });
     return new Response(null, { status: 404, headers: { 'Cache-Control': 'no-store' } });
   }
 
@@ -70,12 +80,12 @@ Deno.serve(async (req) => {
         }
       : {}),
   };
-  const fail = (code: ErrorCode, status: number) =>
+  const fail = (code: DemoErrorCode, status: number) =>
     new Response(JSON.stringify({ error: { code, message: `errors.${code}`, correlationId } }), { status, headers });
 
   if (req.method === 'OPTIONS') return new Response(null, { status: originOk ? 204 : 403, headers });
   if (!originOk) {
-    log(FN, correlationId, 'denied', { reason: 'ORIGIN' });
+    log(correlationId, 'denied', { reason: 'ORIGIN' });
     return fail('PERMISSION_DENIED', 403);
   }
   if (req.method !== 'POST') return fail('METHOD_NOT_ALLOWED', 405);
@@ -98,15 +108,15 @@ Deno.serve(async (req) => {
     .rpc('demo_sign_in_gate', { p_email: email, p_allowlisted: isDemoAccount(email, DEMO_ACCOUNTS), p_client: client })
     .single<{ decision: 'allowed' | 'refused' | 'rate_limited'; user_id: string | null }>();
   if (gateErr || !gate) {
-    log(FN, correlationId, 'error', { stage: 'gate', reason: gateErr?.code });
+    log(correlationId, 'error', { stage: 'gate', reason: gateErr?.code });
     return fail('INTERNAL', 500);
   }
   if (gate.decision === 'rate_limited') {
-    log(FN, correlationId, 'denied', { reason: 'RATE_LIMITED' });
+    log(correlationId, 'denied', { reason: 'RATE_LIMITED' });
     return fail('RATE_LIMITED', 429);
   }
   if (gate.decision !== 'allowed' || !gate.user_id) {
-    log(FN, correlationId, 'denied', { reason: 'REFUSED' });
+    log(correlationId, 'denied', { reason: 'REFUSED' });
     return fail('DEMO_SIGN_IN_REFUSED', 403);
   }
 
@@ -115,7 +125,7 @@ Deno.serve(async (req) => {
   const link = await admin.auth.admin.generateLink({ type: 'magiclink', email });
   const tokenHash = link.data?.properties?.hashed_token;
   if (link.error || !tokenHash || link.data.user?.id !== gate.user_id) {
-    log(FN, correlationId, 'error', { stage: 'generate_link', reason: link.error?.code });
+    log(correlationId, 'error', { stage: 'generate_link', reason: link.error?.code });
     return fail('INTERNAL', 500);
   }
   const auth = createClient(Deno.env.get('SUPABASE_URL')!, publishableKey(), {
@@ -125,11 +135,11 @@ Deno.serve(async (req) => {
   const session = verified?.session;
   if (verifyErr || !session || session.user.id !== gate.user_id) {
     // The hook refusing a token (e.g. session limits) lands here as well — no session is returned.
-    log(FN, correlationId, 'error', { stage: 'verify', reason: verifyErr?.code });
+    log(correlationId, 'error', { stage: 'verify', reason: verifyErr?.code });
     return fail('INTERNAL', 500);
   }
 
-  log(FN, correlationId, 'success', { userId: gate.user_id });
+  log(correlationId, 'success', { userId: gate.user_id });
   return new Response(
     JSON.stringify({
       access_token: session.access_token,

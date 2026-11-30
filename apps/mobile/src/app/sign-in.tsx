@@ -71,7 +71,7 @@ export default function SignIn() {
       if (res.status === 404) {
         // Switched off on the server: fall back to the code sign-in.
         setStep('email');
-        return setError(t('errors.NOT_FOUND'));
+        return setError(t('auth.demoSignInUnavailable'));
       }
       if (!res.ok) {
         const code = res.status === 429 ? 'RATE_LIMITED' : res.status === 403 ? 'DEMO_SIGN_IN_REFUSED' : 'VALIDATION_FAILED';
@@ -117,6 +117,9 @@ export default function SignIn() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
+        <Text style={[styles.wordmark, { color: c.textAccent }]} accessibilityElementsHidden importantForAccessibility="no">
+          {t('common.appName')}
+        </Text>
         <Text accessibilityRole="header" style={[styles.title, { color: c.textPrimary }]}>
           {step === 'code' ? t('auth.codeTitle') : t('auth.signInTitle')}
         </Text>
@@ -202,7 +205,9 @@ export default function SignIn() {
 }
 
 const styles = StyleSheet.create({
-  screen: { padding: space[6], gap: space[4] },
+  // One readable column, centred on tablets and desktop browsers.
+  screen: { padding: space[6], paddingTop: space[10], gap: space[4], width: '100%', maxWidth: 480, alignSelf: 'center' },
+  wordmark: { fontSize: type.title3.size, lineHeight: type.title3.lineHeight, fontWeight: '700', letterSpacing: -0.2, marginBottom: space[4] },
   title: { fontSize: type.title1.size, lineHeight: type.title1.lineHeight, fontWeight: type.title1.weight, letterSpacing: type.title1.tracking },
   lede: { fontSize: type.body.size, lineHeight: type.body.lineHeight },
 });

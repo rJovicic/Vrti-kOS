@@ -105,7 +105,7 @@ describe('mobile web preview (iPhone viewport)', () => {
     const { page, errors } = await newPhone();
     await signIn(page, kg.educatorEmail);
     let text = await waitForText(page, new RegExp(childFirst));
-    expect(text).toMatch(/STAGING (\(web\)|demo)/); // demo sign-in builds say identity was not verified
+    expect(text).toMatch(/STAGING (\(web\)|·)/); // demo sign-in builds say identity was not verified
     expect(text).not.toContain(otherChild); // another kindergarten's child is never shown (RLS)
     await page.reload();
     await waitForText(page, new RegExp(childFirst));
@@ -193,7 +193,7 @@ describe('staging demo sign-in in the browser (ADR-0020)', () => {
     const { page, errors } = await newPhone();
     await page.goto(`${WEB}/`);
     const text = await waitForText(page, /Demo prijava bez provjere identiteta/);
-    expect(text).toContain('STAGING demo: prijava bez provjere identiteta');
+    expect(text).toContain('STAGING · bez provjere identiteta');
     expect(text).toContain('Pilot i produkcija koriste kod iz e-pošte');
     await page.getByRole('button', { name: 'Prijava kodom iz e-pošte' }).click();
     await page.getByRole('button', { name: 'Pošalji kod' }).waitFor();
@@ -204,7 +204,7 @@ describe('staging demo sign-in in the browser (ADR-0020)', () => {
     const { page, errors } = await newPhone();
     await demoSignIn(page, 'odgojitelj.alfa.3@demo.vrtic.test');
     let text = await waitForText(page, /Moje skupine danas|Danas/);
-    expect(text).toContain('STAGING demo: prijava bez provjere identiteta'); // on every screen, not only at sign-in
+    expect(text).toContain('STAGING · bez provjere identiteta'); // on every screen, not only at sign-in
     expect(text).not.toContain('Vrtić Beta');
     await page.reload();
     await waitForText(page, /Moje skupine danas|Danas/);

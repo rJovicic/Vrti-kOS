@@ -4,6 +4,7 @@
   "main": "expo-router/entry",
   "dependencies": {
     "@expo/metro-runtime": "~58.0.17",
+    "@expo/vector-icons": "~15.1.1",
     "@supabase/supabase-js": "2.119.0",
     "@vrticos/db-types": "workspace:*",
     "@vrticos/domain": "workspace:*",

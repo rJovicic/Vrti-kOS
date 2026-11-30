@@ -98,7 +98,8 @@ export function ComingLater({ title, body }: { title: string; body: string }) {
 }
 
 export const shellStyles = StyleSheet.create({
-  screen: { padding: space[4], gap: space[6] },
+  // Bottom room so the last control clears the tab bar; one centred column on tablets and desktop browsers.
+  screen: { padding: space[4], paddingBottom: space[12], gap: space[6], width: '100%', maxWidth: 720, alignSelf: 'center' },
   title: { fontSize: type.title2.size, lineHeight: type.title2.lineHeight, fontWeight: type.title2.weight },
   h2: { fontSize: type.title3.size, lineHeight: type.title3.lineHeight, fontWeight: type.title3.weight },
   meta: { fontSize: type.footnote.size, lineHeight: type.footnote.lineHeight },

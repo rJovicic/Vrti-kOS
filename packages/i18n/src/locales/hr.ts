@@ -4,7 +4,7 @@ export const hr = {
     appName: 'VrtićOS',
     demoBanner: 'DEMO: izmišljeni podaci',
     demoBannerWeb: 'STAGING (web): izmišljeni podaci, samo za testiranje',
-    demoBannerDemoSignIn: 'STAGING demo: prijava bez provjere identiteta · izmišljeni podaci',
+    demoBannerDemoSignIn: 'STAGING · bez provjere identiteta · izmišljeni podaci',
     retry: 'Pokušaj ponovno',
     cancel: 'Odustani',
     close: 'Zatvori',
@@ -114,6 +114,7 @@ export const hr = {
     demoSignInWarningBody: 'Samo za staging i izmišljene demo račune. Pilot i produkcija koriste kod iz e-pošte.',
     useCodeInstead: 'Prijava kodom iz e-pošte',
     useDemoInstead: 'Natrag na demo prijavu',
+    demoSignInUnavailable: 'Demo prijava trenutačno nije uključena. Prijavite se kodom iz e-pošte.',
   },
   mobile: {
     signInLede: 'Upišite e-adresu koju ste dali vrtiću. Poslat ćemo vam jednokratni kod.',
