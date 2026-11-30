@@ -87,7 +87,18 @@ describe('demo sign-in (staging web preview only)', () => {
     await fireEvent.changeText(screen.getByLabelText(hr.auth.email), 'roditelj.alfa.1@demo.vrtic.test');
     await fireEvent.press(screen.getByRole('button', { name: hr.auth.demoSignIn }));
     expect(await screen.findByRole('button', { name: hr.auth.sendCode })).toBeTruthy();
+    expect(screen.getByText(hr.auth.demoSignInUnavailable)).toBeTruthy();
     expect(mockSetSession).not.toHaveBeenCalled();
+  });
+
+  it('a network failure (e.g. the switched-off function has no CORS) leads to the code sign-in, not a dev-only message', async () => {
+    fetchMock.mockReturnValueOnce(Promise.reject(new TypeError('Failed to fetch')));
+    await renderSignIn();
+    await fireEvent.changeText(screen.getByLabelText(hr.auth.email), 'roditelj.alfa.1@demo.vrtic.test');
+    await fireEvent.press(screen.getByRole('button', { name: hr.auth.demoSignIn }));
+    expect(await screen.findByText(hr.auth.demoSignInUnavailable)).toBeTruthy();
+    expect(screen.getByRole('button', { name: hr.auth.sendCode })).toBeTruthy();
+    expect(screen.queryByText(hr.health.apiDown)).toBeNull();
   });
 
   it('an invalid address is refused before any request', async () => {

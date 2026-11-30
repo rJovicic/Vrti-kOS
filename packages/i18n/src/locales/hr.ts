@@ -114,7 +114,8 @@ export const hr = {
     demoSignInWarningBody: 'Samo za staging i izmišljene demo račune. Pilot i produkcija koriste kod iz e-pošte.',
     useCodeInstead: 'Prijava kodom iz e-pošte',
     useDemoInstead: 'Natrag na demo prijavu',
-    demoSignInUnavailable: 'Demo prijava trenutačno nije uključena. Prijavite se kodom iz e-pošte.',
+    demoSignInUnavailable: 'Demo prijava trenutačno nije dostupna. Prijavite se kodom iz e-pošte.',
+    serverUnavailable: 'Poslužitelj trenutačno nije dostupan. Provjerite internetsku vezu i pokušajte ponovno.',
   },
   mobile: {
     signInLede: 'Upišite e-adresu koju ste dali vrtiću. Poslat ćemo vam jednokratni kod.',

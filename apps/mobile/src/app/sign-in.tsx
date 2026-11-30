@@ -47,7 +47,7 @@ export default function SignIn() {
       setEmail(parsed.data.email);
       setStep('code');
     } catch {
-      setError(t('health.apiDown'));
+      setError(t(env.appEnv === 'local' || env.appEnv === 'demo' ? 'health.apiDown' : 'auth.serverUnavailable'));
     } finally {
       setBusy(false);
     }
@@ -75,14 +75,17 @@ export default function SignIn() {
       }
       if (!res.ok) {
         const code = res.status === 429 ? 'RATE_LIMITED' : res.status === 403 ? 'DEMO_SIGN_IN_REFUSED' : 'VALIDATION_FAILED';
-        return setError(res.status >= 500 ? t('health.apiDown') : t(`errors.${code}`));
+        return setError(res.status >= 500 ? t('auth.serverUnavailable') : t(`errors.${code}`));
       }
       const session = (await res.json()) as DemoSession;
       const { error: e } = await supabase.auth.setSession({ access_token: session.access_token, refresh_token: session.refresh_token });
       if (e) return setError(t('errors.AUTH_SESSION_EXPIRED'));
       router.replace('/');
     } catch {
-      setError(t('health.apiDown'));
+      // Switched off on the server (its 404 carries no CORS header, so the browser reports a network error) or no
+      // connection: the code sign-in is the way in.
+      setStep('email');
+      setError(t('auth.demoSignInUnavailable'));
     } finally {
       setBusy(false);
     }
