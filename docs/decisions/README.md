@@ -24,5 +24,6 @@ Only the owner moves an ADR to **Accepted**. An accepted ADR is changed only by 
 | [0018](0018-hosted-configuration-as-code.md) | Hosted Supabase configuration as code (staging) | **Accepted** for staging 2026-11-25; production after D-3 |
 | [0019](0019-session-policy.md) | Session lifetime and inactivity limits per role (SR-SESS-04 option B) | **Accepted** for the pilot 2026-11-26; applied to staging 2026-11-26 |
 | [0017](0017-invitation-and-sign-in-flow.md) | Invitation and sign-in flow (code-only e-mail, invitation bound to a verified address) | **Accepted** 2026-11-12 (D-26, incl. amendments for suspension and the invitation limit) |
+| [0020](0020-staging-demo-sign-in.md) | Staging-only demo sign-in (e-mail only) for synthetic seed accounts | **Accepted for staging only** 2026-11-30; removed before the pilot (R-66) |
 
 Template: copy `template.md`.

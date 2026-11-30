@@ -5,3 +5,4 @@ export * from './staff.ts';
 export * from './child.ts';
 export * from './attendance.ts';
 export * from './announcements.ts';
+export * from './demoSignIn.ts';

@@ -4,6 +4,7 @@ export const hr = {
     appName: 'VrtićOS',
     demoBanner: 'DEMO: izmišljeni podaci',
     demoBannerWeb: 'STAGING (web): izmišljeni podaci, samo za testiranje',
+    demoBannerDemoSignIn: 'STAGING demo: prijava bez provjere identiteta · izmišljeni podaci',
     retry: 'Pokušaj ponovno',
     cancel: 'Odustani',
     close: 'Zatvori',
@@ -106,6 +107,13 @@ export const hr = {
     noAdminAccess: 'Ovaj račun nema pristup administraciji.',
     noAdminAccessHelp: 'Administracija je namijenjena upravi vrtića. Odgojitelji i roditelji koriste mobilnu aplikaciju VrtićOS.',
     chooseOrg: 'Odaberite vrtić',
+    // ADR-0020: staging web preview only — sign-in of a synthetic seed account without an e-mail code.
+    demoSignIn: 'Prijavi se',
+    demoSignInLede: 'Upišite e-adresu demo računa iz vodiča za testiranje.',
+    demoSignInWarningTitle: 'Demo prijava bez provjere identiteta',
+    demoSignInWarningBody: 'Samo za staging i izmišljene demo račune. Pilot i produkcija koriste kod iz e-pošte.',
+    useCodeInstead: 'Prijava kodom iz e-pošte',
+    useDemoInstead: 'Natrag na demo prijavu',
   },
   mobile: {
     signInLede: 'Upišite e-adresu koju ste dali vrtiću. Poslat ćemo vam jednokratni kod.',
@@ -692,6 +700,7 @@ export const hr = {
     ABSENCE_ALREADY_CANCELLED: 'Ova prijava je već otkazana.',
     ABSENCE_ALREADY_PAST: 'Prijava se odnosi na prošle dane i ne može se otkazati.',
     RATE_LIMITED: 'Previše pokušaja. Pričekajte trenutak.',
+    DEMO_SIGN_IN_REFUSED: 'Ova adresa nije demo račun za staging. Upišite jednu od adresa iz vodiča za testiranje.',
     INTERNAL: 'Došlo je do pogreške. Oznaka: {{correlationId}}',
   },
 

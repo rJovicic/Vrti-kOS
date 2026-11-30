@@ -40,6 +40,9 @@ async function newPhone(): Promise<{ page: Page; errors: string[] }> {
 async function signIn(page: Page, address: string): Promise<void> {
   await page.goto(`${WEB}/`);
   await page.getByLabel('E-adresa').waitFor();
+  // The CI build has the staging demo sign-in (ADR-0020) in front; these tests use the e-mail code path behind it.
+  const codePath = page.getByRole('button', { name: 'Prijava kodom iz e-pošte' });
+  if (await codePath.isVisible()) await codePath.click();
   const before = Date.now() - 1000;
   await page.getByLabel('E-adresa').fill(address);
   await page.getByRole('button', { name: 'Pošalji kod' }).click();
@@ -47,6 +50,13 @@ async function signIn(page: Page, address: string): Promise<void> {
   expect(code, 'six-digit code from Mailpit').toMatch(/^\d{6}$/);
   await page.getByLabel('Kod iz e-pošte').fill(code!);
   await page.getByRole('button', { name: 'Potvrdi' }).click();
+  await page.waitForURL((u) => !u.pathname.startsWith('/sign-in'), { timeout: 20_000 });
+}
+/** ADR-0020: e-mail only, no code — the staging demo sign-in of a seed account. */
+async function demoSignIn(page: Page, address: string): Promise<void> {
+  await page.goto(`${WEB}/`);
+  await page.getByLabel('E-adresa').fill(address);
+  await page.getByRole('button', { name: 'Prijavi se', exact: true }).click();
   await page.waitForURL((u) => !u.pathname.startsWith('/sign-in'), { timeout: 20_000 });
 }
 const body = (page: Page) => page.locator('body').innerText();
@@ -95,7 +105,7 @@ describe('mobile web preview (iPhone viewport)', () => {
     const { page, errors } = await newPhone();
     await signIn(page, kg.educatorEmail);
     let text = await waitForText(page, new RegExp(childFirst));
-    expect(text).toContain('STAGING (web)');
+    expect(text).toMatch(/STAGING (\(web\)|demo)/); // demo sign-in builds say identity was not verified
     expect(text).not.toContain(otherChild); // another kindergarten's child is never shown (RLS)
     await page.reload();
     await waitForText(page, new RegExp(childFirst));
@@ -176,4 +186,52 @@ describe('mobile web preview (iPhone viewport)', () => {
     await page.getByLabel('E-adresa').waitFor({ timeout: 20_000 });
     expect(await page.evaluate(() => Object.keys(sessionStorage).filter((k) => k.startsWith('vrticos.session')))).toEqual([]);
   }, 90_000);
+});
+
+describe('staging demo sign-in in the browser (ADR-0020)', () => {
+  it('sign-in screen: permanent warning that identity is not verified; code sign-in one tap away', async () => {
+    const { page, errors } = await newPhone();
+    await page.goto(`${WEB}/`);
+    const text = await waitForText(page, /Demo prijava bez provjere identiteta/);
+    expect(text).toContain('STAGING demo: prijava bez provjere identiteta');
+    expect(text).toContain('Pilot i produkcija koriste kod iz e-pošte');
+    await page.getByRole('button', { name: 'Prijava kodom iz e-pošte' }).click();
+    await page.getByRole('button', { name: 'Pošalji kod' }).waitFor();
+    expect(errors).toEqual([]);
+  }, 60_000);
+
+  it('educator: e-mail only → own group, nothing of the other kindergarten, reload keeps the session, sign-out clears it', async () => {
+    const { page, errors } = await newPhone();
+    await demoSignIn(page, 'odgojitelj.alfa.3@demo.vrtic.test');
+    let text = await waitForText(page, /Moje skupine danas|Danas/);
+    expect(text).toContain('STAGING demo: prijava bez provjere identiteta'); // on every screen, not only at sign-in
+    expect(text).not.toContain('Vrtić Beta');
+    await page.reload();
+    await waitForText(page, /Moje skupine danas|Danas/);
+    await page.goto(`${WEB}/profile`);
+    text = await waitForText(page, /Prijavljeni ste kao/);
+    expect(text).toContain('odgojitelj.alfa.3@demo.vrtic.test');
+    await page.getByRole('button', { name: 'Odjava', exact: true }).click();
+    await page.getByLabel('E-adresa').waitFor({ timeout: 15_000 });
+    expect(await page.evaluate(() => Object.keys(sessionStorage).filter((k) => k.startsWith('vrticos.')))).toEqual([]);
+    expect(errors).toEqual([]);
+  }, 90_000);
+
+  it('guardian: e-mail only → own children only', async () => {
+    const { page } = await newPhone();
+    await demoSignIn(page, 'roditelj.alfa.3@demo.vrtic.test');
+    const text = await waitForText(page, /Moja djeca/);
+    expect(text).not.toContain(childFirst);
+    expect(text).not.toContain(otherChild);
+  }, 90_000);
+
+  it('an address that is not a demo account is refused and stays on sign-in', async () => {
+    const { page } = await newPhone();
+    await page.goto(`${WEB}/`);
+    await page.getByLabel('E-adresa').fill(`nepostoji.${tag}@demo.vrtic.test`);
+    await page.getByRole('button', { name: 'Prijavi se', exact: true }).click();
+    await waitForText(page, /Ova adresa nije demo račun za staging/);
+    expect(new URL(page.url()).pathname).toBe('/sign-in');
+    expect(await page.evaluate(() => Object.keys(sessionStorage).filter((k) => k.startsWith('vrticos.session')))).toEqual([]);
+  }, 60_000);
 });

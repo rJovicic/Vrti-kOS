@@ -75,6 +75,8 @@ export const errorCatalog = {
   ABSENCE_ALREADY_CANCELLED: { status: 409 },
   ABSENCE_ALREADY_PAST: { status: 409 },
   RATE_LIMITED: { status: 429 },
+  /** ADR-0020 (staging only): the address is not an existing synthetic seed account allowed for demo sign-in. */
+  DEMO_SIGN_IN_REFUSED: { status: 403 },
   INTERNAL: { status: 500 },
 } as const satisfies Record<string, { status: number }>;
 

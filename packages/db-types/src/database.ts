@@ -49,6 +49,11 @@ export type Database = {
 "correct_relationship_history":
 { Args: { "p_new_first_name"?: string,"p_new_last_name"?: string,"p_new_valid_during": unknown,"p_note": string,"p_reason_code": Database["public"]['Enums']["history_correction_reason"],"p_record_id": string,"p_record_type": string }; Returns: string
                            },
+"demo_sign_in_gate":
+{ Args: { "p_allowlisted": boolean,"p_client": string,"p_email": string }; Returns: {
+              "decision": string,"user_id": string
+            }[]
+                           },
 "edit_announcement":
 { Args: { "p_body": string,"p_id": string,"p_title": string }; Returns: string
                            },

@@ -35,7 +35,7 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - name: seed generator is deterministic and committed
-        run: pnpm seed:generate && git diff --exit-code -- supabase/seed.sql docs/architecture/demo-accounts.md
+        run: pnpm seed:generate && git diff --exit-code -- supabase/seed.sql docs/architecture/demo-accounts.md supabase/functions/demo-sign-in/accounts.ts
       - name: DESIGN.md frontmatter and prototype tokens match packages/tokens
         run: pnpm design:sync && git diff --exit-code -- DESIGN.md design/prototype/tokens.css
       # R-47: Edge Functions are outside ESLint/tsc; Deno checks them with the one canonical config
@@ -80,10 +80,10 @@ jobs:
           (pnpm --filter @vrticos/admin start > admin.log 2>&1 &)
           for i in $(seq 1 60); do curl -fs -o /dev/null http://localhost:3000/sign-in && break; sleep 1; done
           pnpm --filter @vrticos/integration-tests run e2e
-      - name: mobile web preview e2e — Expo web export, static server, code sign-in, RLS, live update, session policy (Playwright)
+      - name: mobile web preview e2e — Expo web export, static server, code and staging demo sign-in, RLS, live update, session policy (Playwright)
         run: |
           KEY=$(node scripts/supabase.mjs status -o json | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s.slice(s.indexOf('{'))).PUBLISHABLE_KEY))")
-          EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$KEY" EXPO_PUBLIC_APP_ENV=demo EXPO_OFFLINE=1 \
+          EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$KEY" EXPO_PUBLIC_APP_ENV=demo EXPO_PUBLIC_DEMO_SIGN_IN=enabled EXPO_OFFLINE=1 \
             pnpm --filter @vrticos/mobile export:web
           (EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 EXPO_PUBLIC_APP_ENV=demo PORT=8090 pnpm --filter @vrticos/mobile serve:web > mobile-web.log 2>&1 &)
           for i in $(seq 1 30); do curl -fs -o /dev/null http://localhost:8090/health && break; sleep 1; done

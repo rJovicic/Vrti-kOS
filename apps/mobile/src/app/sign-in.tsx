@@ -5,7 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { space, type } from '@vrticos/tokens';
 import { zEmailInput, zOtpInput } from '@vrticos/validation';
 import { CORRELATION_HEADER, newCorrelationId } from '../lib/correlation';
-import { env } from '../lib/env';
+import { isWebBuild } from '../lib/deviceStore';
+import { demoSignInRequested, env } from '../lib/env';
 import { useSession } from '../lib/session';
 import { supabase } from '../lib/supabase';
 import { Button } from '../ui/Button';
@@ -13,13 +14,20 @@ import { Notice } from '../ui/Notice';
 import { TextField } from '../ui/TextField';
 import { useColors } from '../ui/theme';
 
-type Step = 'email' | 'code';
+type Step = 'demo' | 'email' | 'code';
 
-/** E-mail one-time code sign-in (SR-AUTHN-01). Known and unknown addresses get the same next step. */
+type DemoSession = { access_token: string; refresh_token: string };
+
+/**
+ * E-mail one-time code sign-in (SR-AUTHN-01). Known and unknown addresses get the same next step.
+ * Staging web preview only: demo sign-in first (no code; the server decides), code sign-in one tap away.
+ */
 export default function SignIn() {
   const { t } = useTranslation();
   const c = useColors();
-  const [step, setStep] = useState<Step>('email');
+  // ADR-0020: only the staging web preview may offer e-mail-only sign-in of synthetic seed accounts.
+  const demoSignInAvailable = demoSignInRequested && isWebBuild;
+  const [step, setStep] = useState<Step>(demoSignInAvailable ? 'demo' : 'email');
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
@@ -38,6 +46,41 @@ export default function SignIn() {
       await supabase.auth.signInWithOtp({ email: parsed.data.email, options: { shouldCreateUser: false } });
       setEmail(parsed.data.email);
       setStep('code');
+    } catch {
+      setError(t('health.apiDown'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /**
+   * ADR-0020: the server checks the allow-list, the account and the rate limit and returns an ordinary Auth session
+   * for that account; the app only stores it. A refusal says only that the address is not a demo account.
+   */
+  async function demoSignIn() {
+    const parsed = zEmailInput.safeParse({ email });
+    if (!parsed.success) return setError(t('errors.VALIDATION_FAILED'));
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`${env.supabaseUrl}/functions/v1/demo-sign-in`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', [CORRELATION_HEADER]: newCorrelationId() },
+        body: JSON.stringify({ email: parsed.data.email }),
+      });
+      if (res.status === 404) {
+        // Switched off on the server: fall back to the code sign-in.
+        setStep('email');
+        return setError(t('errors.NOT_FOUND'));
+      }
+      if (!res.ok) {
+        const code = res.status === 429 ? 'RATE_LIMITED' : res.status === 403 ? 'DEMO_SIGN_IN_REFUSED' : 'VALIDATION_FAILED';
+        return setError(res.status >= 500 ? t('health.apiDown') : t(`errors.${code}`));
+      }
+      const session = (await res.json()) as DemoSession;
+      const { error: e } = await supabase.auth.setSession({ access_token: session.access_token, refresh_token: session.refresh_token });
+      if (e) return setError(t('errors.AUTH_SESSION_EXPIRED'));
+      router.replace('/');
     } catch {
       setError(t('health.apiDown'));
     } finally {
@@ -75,12 +118,38 @@ export default function SignIn() {
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
         <Text accessibilityRole="header" style={[styles.title, { color: c.textPrimary }]}>
-          {step === 'email' ? t('auth.signInTitle') : t('auth.codeTitle')}
+          {step === 'code' ? t('auth.codeTitle') : t('auth.signInTitle')}
         </Text>
-        <Text style={[styles.lede, { color: c.textSecondary }]}>{step === 'email' ? t('mobile.signInLede') : t('mobile.codeSentTo')}</Text>
-        {ended === 'expired' && step === 'email' && !error ? <Notice title={t('errors.AUTH_SESSION_EXPIRED')} /> : null}
+        <Text style={[styles.lede, { color: c.textSecondary }]}>
+          {step === 'demo' ? t('auth.demoSignInLede') : step === 'email' ? t('mobile.signInLede') : t('mobile.codeSentTo')}
+        </Text>
+        {step === 'demo' ? <Notice tone="warning" title={t('auth.demoSignInWarningTitle')} body={t('auth.demoSignInWarningBody')} /> : null}
+        {ended === 'expired' && step !== 'code' && !error ? <Notice title={t('errors.AUTH_SESSION_EXPIRED')} /> : null}
         {error ? <Notice tone="error" title={error} /> : null}
-        {step === 'email' ? (
+        {step === 'demo' ? (
+          <>
+            <TextField
+              label={t('auth.email')}
+              value={email}
+              onChangeText={setEmail}
+              autoCapitalize="none"
+              autoComplete="email"
+              keyboardType="email-address"
+              textContentType="emailAddress"
+              maxLength={254}
+              onSubmitEditing={() => void demoSignIn()}
+            />
+            <Button label={t('auth.demoSignIn')} onPress={() => void demoSignIn()} busy={busy} />
+            <Button
+              variant="text"
+              label={t('auth.useCodeInstead')}
+              onPress={() => {
+                setStep('email');
+                setError(null);
+              }}
+            />
+          </>
+        ) : step === 'email' ? (
           <>
             <TextField
               label={t('auth.email')}
@@ -93,6 +162,16 @@ export default function SignIn() {
               maxLength={254}
             />
             <Button label={t('auth.sendCode')} onPress={() => void requestCode()} busy={busy} />
+            {demoSignInAvailable ? (
+              <Button
+                variant="text"
+                label={t('auth.useDemoInstead')}
+                onPress={() => {
+                  setStep('demo');
+                  setError(null);
+                }}
+              />
+            ) : null}
           </>
         ) : (
           <>
