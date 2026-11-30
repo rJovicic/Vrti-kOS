@@ -73,6 +73,11 @@ describe('admin app (browser)', () => {
     await page.getByRole('button', { name: 'Potvrdi' }).click();
     await page.waitForURL(`${ADMIN}/${slug}`);
     await expect(page.getByRole('heading', { name: 'Pregled vrtića' }).isVisible()).resolves.toBe(true);
+    // UI refinement 2026-11-30: today per group (mini-wall) with a link to the attendance page; a new kindergarten has
+    // no children yet, so the calm empty state shows.
+    await expect(page.getByRole('heading', { name: 'Danas po skupinama' }).isVisible()).resolves.toBe(true);
+    await expect(page.getByRole('link', { name: 'Otvori dolaske' }).getAttribute('href')).resolves.toBe(`/${slug}/attendance`);
+    await expect(page.getByText('Danas nema upisane djece u aktivnim skupinama.').isVisible()).resolves.toBe(true);
   });
 
   it('creates kindergarten structure: facility, academic year, group', async () => {

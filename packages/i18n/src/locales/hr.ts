@@ -343,6 +343,11 @@ export const hr = {
       staff: 'Aktivni djelatnici',
       pendingInvitations: 'Pozivnice na čekanju',
       todayNote: 'Dolasci i izostanci po skupinama: stranica Dolasci.',
+      todayTitle: 'Danas po skupinama',
+      todayLink: 'Otvori dolaske',
+      todayEmpty: 'Danas nema upisane djece u aktivnim skupinama.',
+      todayUnavailable: 'Današnje stanje trenutačno nije moguće učitati. Otvorite stranicu Dolasci.',
+      wallLabel: '{{group}}: {{present}} u vrtiću, {{expected}} očekuje se, {{departed}} otišlo, {{absent}} javljen izostanak',
     },
     facilities: {
       lede: 'Lokacije vrtića. Arhivirani objekt ostaje u povijesti, ali se ne nudi za nove skupine.',
