@@ -58,10 +58,19 @@ describe('demo sign-in environment guard (ADR-0020) — disabled outside staging
 
 describe('origin allow-list', () => {
   it('keeps exact HTTPS origins and local HTTP only', () => {
-    expect(parseOrigins(`${WEB}, http://localhost:8090 ,https://*.up.railway.app,http://evil.example,${WEB}/,${WEB}/path,https://user@x.example`)).toEqual([
+    expect(parseOrigins(`${WEB}, http://localhost:8090 ,https://*.up.railway.app,http://evil.example,${WEB}/path,https://user@x.example`)).toEqual([
       WEB,
       'http://localhost:8090',
     ]);
+  });
+
+  it('tolerates how a value is pasted into a dashboard (quotes, one trailing slash, spaces), not what it means', () => {
+    expect(parseOrigins(`"${WEB}/"`)).toEqual([WEB]);
+    expect(parseOrigins(` '${WEB}' `)).toEqual([WEB]);
+    expect(parseOrigins(`${WEB}/ http://localhost:8090`)).toEqual([WEB, 'http://localhost:8090']);
+    expect(parseOrigins(`${WEB}//`)).toEqual([]);
+    expect(parseOrigins(`${WEB}/x/`)).toEqual([]);
+    expect(parseOrigins(`http://mobile-web-staging-ba0c5e13.up.railway.app/`)).toEqual([]);
   });
 
   it('matches the Origin header exactly', () => {

@@ -49,8 +49,9 @@ export function isDemoSignInProject(supabaseUrl: string | null | undefined): boo
 export function parseOrigins(raw: string | null | undefined): string[] {
   if (!raw) return [];
   const out: string[] = [];
-  for (const part of raw.split(',')) {
-    const value = part.trim();
+  for (const part of raw.split(/[,\s]+/)) {
+    // Forgiving about how the value was typed in a dashboard (quotes, one trailing slash), strict about what it means.
+    const value = part.trim().replace(/^["']+|["']+$/g, '').replace(/\/$/, '');
     if (!value || value.includes('*')) continue;
     let url: URL;
     try {
@@ -58,7 +59,7 @@ export function parseOrigins(raw: string | null | undefined): string[] {
     } catch {
       continue;
     }
-    if (url.origin !== value) continue; // trailing slash, path, credentials or query → refused
+    if (url.origin !== value) continue; // path, credentials, query or fragment → refused
     const local = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
     if (url.protocol === 'https:' || (url.protocol === 'http:' && local)) out.push(value);
   }
