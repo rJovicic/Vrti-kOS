@@ -49,7 +49,7 @@ setting below was applied through the Management API on 2026-11-19 and verified 
 
 | Area | Applied on staging | Hosted default that was wrong for us |
 |---|---|---|
-| Migrations | all 38 files in `supabase/migrations` (36 on 2026-11-19 morning, `20261119150000_realtime_broadcast` added the same day, `20261126100000_session_limits` on 2026-11-26 — §3a), in order, each in one transaction, recorded in `supabase_migrations.schema_migrations` | — |
+| Migrations | all 39 files in `supabase/migrations` (36 on 2026-11-19 morning, `20261119150000_realtime_broadcast` added the same day, `20261126100000_session_limits` on 2026-11-26 — §3a, `20261130100000_demo_sign_in` on 2026-11-30 — [mobile-web-staging.md §7](mobile-web-staging.md)), in order, each in one transaction, recorded in `supabase_migrations.schema_migrations` | — |
 | Catalog check | 27 tables in `public`/`audit`, **all with RLS**, 52 policies, 32 `api` and 108 `private` functions, 77 triggers; `btree_gist`, `citext` | — |
 | Seed | `supabase/seed.sql` (synthetic): 2 kindergartens (Alfa, Beta), 29 accounts, 31 children, 6 groups | — |
 | API (PostgREST) | exposed schemas `public, api`; `max_rows = 100` (SR-API-06) | `public, graphql_public`, 1000 rows — **`api` was not exposed, so no app call would have worked** |
@@ -57,7 +57,7 @@ setting below was applied through the Management API on 2026-11-19 and verified 
 | Auth e-mail template | **not applied**: the free plan refuses template changes without a custom SMTP provider. The default template sends a link, not a code. Codes are minted by the operator script (§4). | — |
 | Realtime | `private_only = true` (only authorized private channels), presence off; publication `supabase_realtime` empty; D-43: policy `vrticos_receive_own_topic` (SELECT only) and 5 triggers from the migration ([realtime.md](realtime.md)) | public channels open (measured: an Alfa user could relay a message to a Beta user) |
 | API keys and JWT signing (R-59) | Edge Functions use the new keys (`SUPABASE_SECRET_KEYS`); legacy `anon`/`service_role` keys **disabled**; JWT signing key ES256 `in_use`, legacy HS256 secret **revoked** | legacy keys enabled; legacy HS256 secret still trusted (`previously_used`) |
-| Edge Functions | `invite-member`, `accept-invitations` (`verify_jwt` on), `push-dispatch` (`verify_jwt` off, internal secret; without it HTTP 403) | — |
+| Edge Functions | `invite-member`, `accept-invitations` (`verify_jwt` on), `push-dispatch` (`verify_jwt` off, internal secret; without it HTTP 403), `demo-sign-in` (`verify_jwt` off; staging-only guards, ADR-0020; 404 until its two secrets are set) | — |
 | Storage | no buckets (no feature uses storage yet) | — |
 
 Region of the database: eu-central-1. Region of the admin server: europe-west4. Both EU.
@@ -90,7 +90,18 @@ cloud environment, never in the repository. To rebuild the database from zero: p
 recreate the project (owner decision), then apply migrations, seed, the settings in the table above and the Edge
 Functions (`supabase functions deploy <name> --remote=<ref> --use-api`). The seed is not idempotent; it is loaded once.
 
-## 4. Signing in without e-mail (operator)
+## 4. Signing in without e-mail
+
+**Since 2026-11-30 (ADR-0020):** on the mobile web preview a tester types a demo address and taps "Prijavi se" — no
+code, no operator (once the owner has set the two function secrets, [mobile-web-staging.md §7](mobile-web-staging.md)).
+The admin keeps the code + TOTP sign-in; the operator script below stays for the admin and the smoke run.
+
+**Management TOTP on staging (R-67, diagnosed 2026-11-30):** `uprava.alfa` already has a verified TOTP factor from the
+operator's setup on 2026-11-19, so the owner cannot pass its MFA step. Use `ravnateljica.alfa` (director of Vrtić Alfa)
+or `uprava.beta`: they have no factor and enrol one on first sign-in. Removing the `uprava.alfa` factor is a data change
+that needs the owner's approval.
+
+### Operator code (admin, smoke run)
 
 `.test` addresses cannot receive mail and staging has no SMTP provider. Both apps continue to the code screen whatever
 the code request returns (SR-AUTHN-03), so the operator mints a real one-time code:

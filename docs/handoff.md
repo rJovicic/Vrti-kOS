@@ -1,4 +1,10 @@
-# VrtićOS — Project handoff (2026-11-26)
+# VrtićOS — Project handoff (2026-11-26, addendum 2026-11-30)
+
+> **Addendum 2026-11-30:** branch HEAD after the pre-pilot completion package; CI #93, #94, #96 green (4/4). New:
+> staging-only demo sign-in (ADR-0020, R-66; function deployed, migration 39 applied — **the owner still has to set
+> the two function secrets**, see `docs/product/iphone-demo-test-guide.md` §0), mobile/admin UI refinement, R-67
+> (staging `uprava.alfa` has an operator-enrolled TOTP factor — use `ravnateljica.alfa`). Pending list below is
+> otherwise unchanged; item 2 now follows the new iPhone guide. Current status: `docs/phase-status.md`.
 
 Repo `rJovicic/Vrti-kOS`, branch `claude/vrtricos-master-init-zv9c14` (not merged to `main`; no production). Latest
 commit `c45ca65`, CI #88 running at handoff (last confirmed green: #86). Rules: `CLAUDE.md`; current phase:

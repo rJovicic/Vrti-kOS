@@ -124,3 +124,9 @@ Skrbnik u aplikaciji vidi samo stanje svog djeteta za danas (stiglo u, otišlo u
 
 Audit (DI-22) za sve navedeno bilježi ID-jeve, nazive stupaca, uloge i kodove razloga, nikad imena ni vrijednosti.
 
+
+**Staging demo prijava (ADR-0020, 2026-11-30, samo staging, samo sintetički računi):** novi zapisi u auditu
+(`auth.demo_sign_in`): ishod, kod razloga, ID izmišljene osobe (kod uspjeha) i **pseudonimni ključ klijenta** — prvih
+16 bajtova SHA-256 sažetka mrežne adrese i datuma (mijenja se svaki dan), za ograničenje broja pokušaja. Upisana
+e-adresa i sama mrežna adresa ne pohranjuju se nigdje; zapisnik funkcije bilježi samo ID-jeve i kodove. Novi
+podizvršitelj: nema (Supabase je postojeći). U pilotu i produkciji ova obrada ne postoji (R-66, uvjeti isključenja).

@@ -17,6 +17,11 @@ pnpm demo            # Supabase + Mailpit + migracije + sintetički seed + admin
 - Testovi: `pnpm lint && pnpm typecheck && pnpm test && pnpm db:test`
 - Detalji i rješavanje problema: [docs/architecture/local-development.md](docs/architecture/local-development.md)
 
+## Staging (samo izmišljeni podaci)
+- Mobilni web pregled: https://mobile-web-staging-ba0c5e13.up.railway.app — demo prijava samo e-adresom demo računa
+  ([ADR-0020](docs/decisions/0020-staging-demo-sign-in.md); vodič: [docs/product/iphone-demo-test-guide.md](docs/product/iphone-demo-test-guide.md))
+- Admin: https://admin-staging-7d208881.up.railway.app (kod iz e-pošte + TOTP)
+
 ## Dokumentacija
 [docs/README.md](docs/README.md) · Status: [docs/phase-status.md](docs/phase-status.md) · Dizajn: [DESIGN.md](DESIGN.md) ·
 Prototip: [design/prototype/](design/prototype/)

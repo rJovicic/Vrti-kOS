@@ -1,5 +1,10 @@
 # Testni plan: stvarni iPhone Safari (staging web) — pre-pilot
 
+> **2026-11-30 — djelomično zamijenjeno:** prijava na web pregledu više ne treba kod ni operatera (staging demo
+> prijava, ADR-0020). Koraci prijave i nove provjere: [iphone-demo-test-guide.md](iphone-demo-test-guide.md). Oznaka na
+> vrhu sada glasi „STAGING · bez provjere identiteta · izmišljeni podaci”. Ovaj plan ostaje za klasifikaciju nalaza i
+> scenarije; §0 je povijesni zapis stanja od 2026-11-26.
+
 Stanje: **pripremljeno 2026-11-26, nije izvedeno.** Izvodi vlasnik na fizičkom iPhoneu; operater (Claude sesija) daje
 kodove za prijavu i prati tragove. Rezultati se upisuju u [pre-pilot-findings.md](pre-pilot-findings.md).
 Okruženje: samo staging i izmišljeni podaci. Nativni protokol (Expo Go) ostaje zaseban:

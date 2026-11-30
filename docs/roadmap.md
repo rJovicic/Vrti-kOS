@@ -205,3 +205,10 @@ svaki sloj završava radnim tokom kroz bazu (RLS + testovi), mobilnu i admin apl
   završen, obavijesti o privatnosti objavljene, obuka odgojitelja, podrška, plan povlačenja, mjerila uspjeha pilota.
 - **Kriteriji prihvaćanja:** pravni pregled potvrđen; DPIA odobrena od voditelja obrade; restore testiran;
   incident plan uvježban; vlasnik odobrio go-live.
+
+## Ažuriranje 2026-11-30 — tehnička pre-pilot priprema
+- Izvedeno: staging demo prijava (ADR-0020, samo staging, R-66), UI/UX poliranje mobilne i admin aplikacije, TOTP
+  dijagnoza (R-67), vodič za iPhone ([product/iphone-demo-test-guide.md](product/iphone-demo-test-guide.md)).
+- Preduvjeti pilota (Faza 14) ostaju otvoreni: fizički testovi (R-44, R-55), korisnička validacija (tok V),
+  DPO/pravo i retencija (R-53, Q-P09/Q-P10), hostana konfiguracija (R-60, R-61, R-64), R-62, uklanjanje demo
+  prijave prema uvjetima R-66, e-mail pružatelj (ADR-0010), produkcijski projekt (D-3).
